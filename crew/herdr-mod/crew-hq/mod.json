@@ -1,0 +1,21 @@
+{
+  "place": "none",
+  "title": "Crew HQ",
+  "focusable": true,
+  "palette": [
+    { "command": "toggle", "label": "Crew HQ: Toggle Panel" },
+    { "command": "crew-hq.approvals-popup", "title": "Crew HQ: Agent Approvals", "words": "approve permission blocked waiting agents" },
+    { "command": "board-popup", "label": "Crew HQ: Open Draggable Board & Git Popup" },
+    { "command": "board", "label": "Crew HQ: Open Kanban Board" },
+    { "command": "agents", "label": "Crew HQ: Open Live Agent Visualization" },
+    { "command": "crew-hq.workflow", "title": "Crew HQ: Visualize Workflow", "words": "agents crew map graph" },
+    { "command": "crew-hq.run", "title": "Crew HQ: Run Project & Containers", "words": "npm dev server docker log start stop" },
+    { "command": "inbox", "label": "Crew HQ: Open Inbox" },
+    { "command": "reviews", "label": "Crew HQ: Open PR Reviews" },
+    { "command": "usage", "label": "Crew HQ: Open Usage & GitHub" },
+    { "command": "skills", "label": "Crew HQ: Open Skills Overview & Library" },
+    { "command": "settings", "label": "Crew HQ: Open Settings" },
+    { "command": "sync", "label": "Crew HQ: Sync GitHub" },
+    { "command": "refresh", "label": "Crew HQ: Refresh" }
+  ]
+}

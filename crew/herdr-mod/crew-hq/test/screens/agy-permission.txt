@@ -1,0 +1,22 @@
+
+Command
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+Reason: `crew report` sends a message via `hc send` to a pre-existing local orchestrator agent that was not started in this session.
+Requesting permission for:
+   PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH" crew report "Completed card #3 PATH fix and card #5 (Crew HQ pagination, Library filters, sessions cap, Board
+toolbar hierarchy, git branch).
+
+   CARD #3 FIX (lib/crewhq/runner.py, lib/crewhq/test_runner.py):
+   - Added _augmented_path() appending system dirs and existing per-user tool dirs (~/.bun/bin, ~/.local/bin, ~/.cargo/bin, ~/go/bin, Library/pnpm, shims, etc.) after existing PATH without
+duplicates or shadowing.
+   ⋯ (36 lines hidden)
+
+Run this command?
+> 1. Yes, run command
+  2. Yes, and always allow in this conversation for commands that start with 'PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH" cre...'
+  3. Yes, and always allow for commands that start with 'PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH" cre...' (Persist to settings.json)
+  4. No, cancel
+
+  ↑/↓ Navigate · tab Amend · ctrl+g edit/expand command
+esc to cancel

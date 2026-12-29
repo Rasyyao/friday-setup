@@ -1,0 +1,3 @@
+# usagebar config for the Usage page in Herdr's skillshare panel.
+[notify]
+delivery = "external"

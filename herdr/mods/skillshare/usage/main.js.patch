@@ -1,0 +1,35 @@
+--- a/main.js
++++ b/main.js
+@@ -19,6 +19,7 @@
+ import { operate } from "./operations.js";
+ import { findProject, loadResources, loadChecks, loadMachine, loadLatestRelease, loadPreview, loadFile } from "./loader.js";
+ import { VERSION } from "./version.js";
++import UsagePage from "./usage/page.js";
+ 
+ const PANEL = "skillshare-panel"; // the layout node the toggle shows and hides; hidden state is the layout's, so it survives space switches
+ const RECENT = "skillshare.recent.v1"; // install sources, newest first
+@@ -276,6 +277,7 @@
+     this.filter.on("change", (_e, cx) => { this.query = this.filter.value(); cx.notify(); });
+     // No remote work while the panel is hidden; showing it again refreshes (see render).
+     const hidden = () => Boolean(find(layout(), PANEL)?.hidden);
++    this.usage = new UsagePage(cx, () => this.view === "usage" && !hidden());
+     cx.timer.every(POLL, (cx) => {
+       if (hidden()) return;
+       if (!this.busyAt(this.ctx?.on)) this.refresh(cx, false);
+@@ -475,12 +477,12 @@
+         .when(Boolean(node), (el) => el.child(h_flex().id("close").size(24).flex_none().justify_center().items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover))
+           .on_mouse_down("left", stop).on_click(() => run("layout.hide", { id: PANEL })).child(icon("close", 14, t.muted)))))
+       .child(h_flex().flex_none().px(14).items_center().border_b(1).border_color(t.border)
+-        .children([["overview", "Overview"], ["library", "Library"], ["machines", "Machines"]].map(([k, label]) =>
+-          tab(t, `view-${k}`, label, this.view === k, (_e, cx) => { this.view = k; if (k === "machines") this.machinesAt = 0; cx.notify(); }, { gap: 12 })))
++        .children([["overview", "Overview"], ["usage", "Usage"], ["library", "Library"], ["machines", "Machines"]].map(([k, label]) =>
++          tab(t, `view-${k}`, label, this.view === k, (_e, cx) => { this.view = k; if (k === "machines") this.machinesAt = 0; if (k === "usage") this.usage.refresh(cx); cx.notify(); }, { gap: 10 })))
+         .child(div().flex_1()).children([this.view === "machines"
+           ? (this.machinesAt ? div().flex_none().text_size(S().label).text_color(t.muted).child(Date.now() - this.machinesAt < 60000 ? "Checked just now" : `Checked ${ago(Date.now() - this.machinesAt)}`) : null)
+-          : ctx ? this.scopeSwitch(t) : null].filter(Boolean)))
+-      .child(this.view === "machines" ? this.renderMachines(t) : this.view === "library" ? this.renderLibrary(t, ctx) : this.renderOverview(t, ctx))
++          : ctx && this.view !== "usage" ? this.scopeSwitch(t) : null].filter(Boolean)))
++      .child(this.view === "usage" ? this.usage.render(cx) : this.view === "machines" ? this.renderMachines(t) : this.view === "library" ? this.renderLibrary(t, ctx) : this.renderOverview(t, ctx))
+       .child(this.renderStatus(t))
+       .child(this.renderFooter(t, ctx));
+   }

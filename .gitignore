@@ -1,0 +1,55 @@
+# Private or machine state of crew. Never commit it.
+crew.db*
+integrations.json
+host.json
+/crew/AGENTS.md
+/crew/backup/
+/crew/logs/
+/crew/context/
+/crew/tasks/
+/crew/reviews/
+/crew/worktrees/
+/crew/launchd/*.plist
+usage/local.json
+
+# Claude Code: only the instructions and crew's own permissions belong here
+/claude/*
+!/claude/CLAUDE.md
+/crew/.claude/*
+!/crew/.claude/settings.json
+.credentials.json
+settings.local.json
+
+# State and generated files of Herdr
+/herdr/data/
+/herdr/cache/
+/herdr/telemetry*
+/herdr/frame/
+/herdr/shared.json
+/herdr/view.json
+/herdr/window.json
+/herdr/seen.json
+/herdr/installed.json
+/herdr/layouts/.state/
+gpui-kit.d.ts
+jsconfig.json
+*.sock
+
+# Skillshare
+/skills/config.yaml
+.trash/
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Generated
+__pycache__/
+*.pyc
+node_modules/
+.DS_Store
+*.log
+*.err
+*.friday-new

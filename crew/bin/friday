@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""friday: your personal orchestrator CLI powered by Claude Code (with automatic Gemini fallback).
+
+Usage:
+  friday                           launch Friday (orchestrator) in this terminal
+  friday "task..."                 ask Friday to plan and delegate a task
+  friday start                     open or focus Friday inside Herdr
+  friday board|inbox|idea|card|project|spawn|ls|read|send|wait|stop|review|sync|cost|usage|git|hq ...
+  friday --claude | --gemini       force Claude Code or Antigravity Gemini for this session
+"""
+import os, sys
+
+HOME = os.path.expanduser("~")
+BASE = os.environ.get("CREW_HOME") or os.path.join(HOME, ".config", "crew")
+sys.path.insert(0, os.path.join(BASE, "lib"))
+from crewhq import osdep
+
+CREW_SUBCOMMANDS = {
+    "start", "spawn", "ls", "send", "read", "wait", "interrupt", "stop",
+    "context", "note", "report", "open-context", "usage", "whoami",
+    "idea", "inbox", "board", "card", "project", "log",
+    "sync", "review", "cost", "statusline", "hq", "snapshot", "git", "config", "jira", "slack",
+}
+
+FRIDAY_PROMPT = (
+    "You are Friday, the owner's main AI orchestrator. "
+    "Follow ~/.config/crew/CREW.md and ~/.config/crew/CLAUDE.md automatically without waiting to be told. "
+    "You coordinate Claude Code and Antigravity (Gemini) sub-agents via `friday` / `crew` commands, "
+    "manage per-project Kanban boards, PR reviews, and inbox items, and never edit project files yourself "
+    "unless the owner explicitly asks you to. When Claude usage is 0%, delegate to `agy` (Gemini). "
+    "At session start, quickly check `crew hq --once` if useful and greet the owner briefly as Friday."
+)
+
+
+def main():
+    args = sys.argv[1:]
+    if args and args[0] in ("-h", "--help", "help"):
+        print(__doc__.strip())
+        return
+    if args and args[0] in CREW_SUBCOMMANDS:
+        osdep.replace_process([*osdep.script_cmd("crew"), *args])
+
+    force = None
+    filtered = []
+    for a in args:
+        if a == "--claude":
+            force = "claude"
+        elif a == "--gemini":
+            force = "agy"
+        else:
+            filtered.append(a)
+
+    from crewhq import config, limits
+    cfg = config.load_config()
+    pref = cfg.get("orchestrator_agent", "auto")
+    use_gemini = force == "agy" or (force != "claude" and (pref == "agy" or limits.claude_empty()))
+    if use_gemini:
+        gmodel = limits.gemini_model()
+        if force != "agy" and pref != "agy":
+            print(f"friday: Claude usage is empty -> launching Friday on Gemini ({gmodel})", file=sys.stderr)
+        os.chdir(BASE)
+        prompt = " ".join(filtered).strip()
+        cmd = ["agy", "--model", gmodel]
+        if prompt:
+            cmd += ["-i", f"{FRIDAY_PROMPT}\n\nOwner request: {prompt}"]
+        else:
+            cmd += ["-i", FRIDAY_PROMPT]
+        osdep.replace_process(cmd)
+
+    os.chdir(BASE)
+    cmodel = limits.claude_model()
+    cmd = [
+        "claude",
+        "--name", "friday",
+        "--allowedTools", "Bash(crew:*),Bash(friday:*)" + (",PowerShell(crew:*),PowerShell(friday:*)" if osdep.WINDOWS else ""),
+        "--append-system-prompt", FRIDAY_PROMPT,
+    ]
+    if cmodel:
+        cmd += ["--model", cmodel]
+    if filtered:
+        cmd += ["--", " ".join(filtered)]
+    osdep.replace_process(cmd)
+
+
+if __name__ == "__main__":
+    osdep.ensure_utf8()
+    os.environ["PATH"] = osdep.tool_path()
+    main()

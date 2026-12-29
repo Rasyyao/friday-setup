@@ -1,0 +1,334 @@
+{
+  "version": 1,
+  "entries": {
+    "diagnosing-bugs": {
+      "source": "github.com/mattpocock/skills/skills/engineering/diagnosing-bugs",
+      "type": "github-subdir",
+      "branch": "a4351dd7ce7ab86cc94a183efb05abaccbae2470",
+      "installed_at": "2026-12-28T22:57:30.471232+07:00",
+      "repo_url": "https://github.com/mattpocock/skills.git",
+      "subdir": "skills/engineering/diagnosing-bugs",
+      "version": "a4351dd",
+      "tree_hash": "5fdd6cc53385395441910b026c72d71768e993d4",
+      "commit": "a4351dd7ce7ab86cc94a183efb05abaccbae2470",
+      "file_hashes": {
+        "SKILL.md": "sha256:849198df88cdb65fd0d97236604c1fca7ff2f22d2f705f9724a800d0266b118d",
+        "agents/openai.yaml": "sha256:3e430dbe4334a87597488c060cb3dc3786bb00c9182877d6f5ec41f62490e90b",
+        "scripts/hitl-loop.template.sh": "sha256:35103539fc36873eea36074769ad454f9379d6fc8b2dc0e26ce987fd3bfe5503"
+      }
+    },
+    "docker-build-strategies": {
+      "source": "github.com/docker/skills/skills/docker-build-strategies",
+      "type": "github-subdir",
+      "branch": "80c327c9d2303393b0604aa04a61bfe84bb0e739",
+      "installed_at": "2026-12-28T22:57:33.638368+07:00",
+      "repo_url": "https://github.com/docker/skills.git",
+      "subdir": "skills/docker-build-strategies",
+      "version": "80c327c",
+      "tree_hash": "ea03a1f11163a5697c301fb1a01ccf4309251f84",
+      "commit": "80c327c9d2303393b0604aa04a61bfe84bb0e739",
+      "file_hashes": {
+        "SKILL.md": "sha256:dc0f05e44c00ed16146f00f80eb29677eaefdf2813a1e372e11b1f2f863dd2e8",
+        "agents/openai.yaml": "sha256:9fc985ee4a18fefaf4e50e078f3469f80f60713ae87698303a2a9d95f3b91176",
+        "assets/Dockerfile.go": "sha256:04a56fd7b3617dbf83cc177532f216e999112c59e5e2f66f7fdde9c219eccdd7",
+        "assets/Dockerfile.nodejs": "sha256:31b44ecc9db4ef60a53f131f2e096e9940b152e83690c912825c14c383ced9a0",
+        "assets/Dockerfile.python": "sha256:c3f4c4d3f0ee27f6dbe5022db721daf641a569d34ae017d0999b251f00d0a78b",
+        "assets/dockerignore-example": "sha256:c6a9a826899d82de2203ae47821bb08eb878b5370ac3cb92013f1ab9259bd500",
+        "checks/verification.md": "sha256:c5e19e347712bc588352e18daccc44a6aa63fd5fd7c43b71efefeb8c86c53d2f",
+        "references/layer-caching.md": "sha256:bacaf379622bd018e5aa2c0b20ff9ae94fcf9b8640ff7b75f2b4b8b17b6f25c7",
+        "references/multi-stage-builds.md": "sha256:e89dd46aacaceef1c77bf376c9411fe261dc6832938a3dfa3a88bef4d79f2b8a",
+        "scripts/verify-build.sh": "sha256:d52633ba734587b1a0513366a4e13f771edff538492c42df8020d74d2ba7532b",
+        "skill.yaml": "sha256:1500e2e89d3f9828e100e7277262b546ab5245d18204a8cc01cb6e5aca014d9e"
+      }
+    },
+    "docker-compose-patterns": {
+      "source": "github.com/docker/skills/skills/docker-compose-patterns",
+      "type": "github-subdir",
+      "branch": "80c327c9d2303393b0604aa04a61bfe84bb0e739",
+      "installed_at": "2026-12-28T22:57:42.391388+07:00",
+      "repo_url": "https://github.com/docker/skills.git",
+      "subdir": "skills/docker-compose-patterns",
+      "version": "80c327c",
+      "tree_hash": "de5f4cea35bebf1f85c456eaa8c3cdbad7dbb375",
+      "commit": "80c327c9d2303393b0604aa04a61bfe84bb0e739",
+      "file_hashes": {
+        "SKILL.md": "sha256:01daf238e386084ecbfbcef4bbc1c17f5a09a24f4a17063f6e3d0b3593a2f489",
+        "agents/openai.yaml": "sha256:aec9d1df3cb1ce775e36d499da60ee728ad079516e26865a59007af276e1a424",
+        "assets/bad-vs-good.md": "sha256:f7de35332fa1c57f141a3df2e30fa82d109858ed00609a566536625b3df9eef8",
+        "assets/compose-dev-override.yaml": "sha256:d01ff97e0860e712c981c7100d1ce8f5e0cd18ed4a55b2237bbff604be01c2ad",
+        "assets/compose-web-app.yaml": "sha256:b9fa2b9162533724f3295b06377f76f8be5d13a428cb5572865c9d1420ded7e4",
+        "checks/verification.md": "sha256:a1ce69b2a427b8316845ac0ed46bbf7e268ee76fd4644169568a632c1255fbf8",
+        "references/service-dependencies.md": "sha256:54f2d8a2b0b84e5639da76c9c0b85a4b5f12f33cff407fd1a44febc7ba8f12bb",
+        "references/volumes-and-networks.md": "sha256:b7d077cbb3ddbdf3c1cc3fae0475604477f30ee8a905c4c5feb0ac42ffa66c23",
+        "scripts/verify-compose.sh": "sha256:42ba672ba1b933f00c2871c37c1e60067685b5ff58d25b1f1264f171c219ebd2",
+        "skill.yaml": "sha256:12dd6b0e5a94bc11da277902f84e2c730087cda228d118ff1314f7e0ecaab9c2"
+      }
+    },
+    "error-analysis": {
+      "source": "github.com/hamelsmu/evals-skills/skills/error-analysis",
+      "type": "github-subdir",
+      "branch": "22418da2bfb159f28a1b0dcf64e969e14ae56c99",
+      "installed_at": "2026-12-28T22:57:50.909527+07:00",
+      "repo_url": "https://github.com/hamelsmu/evals-skills.git",
+      "subdir": "skills/error-analysis",
+      "version": "22418da",
+      "tree_hash": "de27480baf6559029362e91e806224f91b472aad",
+      "commit": "22418da2bfb159f28a1b0dcf64e969e14ae56c99",
+      "file_hashes": {
+        "SKILL.md": "sha256:2689164e29e3d30e80824a313654c60a57548a5838327239e78b18b586407850"
+      }
+    },
+    "security-and-hardening": {
+      "source": "github.com/addyosmani/agent-skills/skills/security-and-hardening",
+      "type": "github-subdir",
+      "branch": "702dac3bb2282d8c88c003acb15070e21331cd08",
+      "installed_at": "2026-12-28T22:57:48.218153+07:00",
+      "repo_url": "https://github.com/addyosmani/agent-skills.git",
+      "subdir": "skills/security-and-hardening",
+      "version": "702dac3",
+      "tree_hash": "a15aacb706c53726989d400277d6d68e803fa980",
+      "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+      "file_hashes": {
+        "SKILL.md": "sha256:61eb8050566ffab5ab0f891c247cacae615f685b83f0d9e02283561761ea692b",
+        "references/hardening-patterns.md": "sha256:85cb48a714e73c6a27cf7f75c807cb9af95dc124bc8926e257f68175f529eaba",
+        "references/shared/security-checklist.md": "sha256:f3b3c226fad0c11df5c2e4f658c045064954ced9b5dca460ea92a0c33babf8d0"
+      }
+    },
+    "skillshare": {
+      "source": "github.com/runkids/skillshare/skills/skillshare",
+      "type": "github-subdir",
+      "installed_at": "2026-12-28T21:48:39.789742+07:00",
+      "repo_url": "https://github.com/runkids/skillshare.git",
+      "subdir": "skills/skillshare",
+      "version": "c2f844a",
+      "tree_hash": "2b174b776f34695044a05649dd5f86eca4d05e8e",
+      "commit": "c2f844a7b02564807959a7474dad1cf41d38c522",
+      "file_hashes": {
+        "SKILL.md": "sha256:3db1914f40899576acecf91e77597d951d9e5fd6657e4c07bc99b1a2d6afd14f",
+        "references/TROUBLESHOOTING.md": "sha256:aa56aa696797d5b1dbf4251e34408e08a74895ba7df1492dc560d9e8f8ddf67f",
+        "references/audit-review.md": "sha256:8ce54d8440a56078da8d7a1849000ae985346c950de3c49164eab21049ff2924",
+        "references/audit.md": "sha256:c64fd6a07b4592451fa35c71b6ce2a727ca2733365748102dfaae341620319ed",
+        "references/backup.md": "sha256:e0521f1a39b7587e3777d1a6944b7ee903afc8409732bc7fab24402d9dc42381",
+        "references/extras.md": "sha256:8931ab72f968759535d33cf731c1673ebf75656ac3056948c2782943f3e60291",
+        "references/hooks.md": "sha256:e78879c26ec6025ed6306eed7b18a0d106a27bc0d87cb9eb9925ccbdac869cf3",
+        "references/init.md": "sha256:8d27137ac0200dbd2e94c5e6b84617f9452248740e3c1098e95061aedcc8939d",
+        "references/install.md": "sha256:fd42cb5188d23393f2a65f5e30426130212dda445da13b06cb1c225798831153",
+        "references/log.md": "sha256:b948e2aaa1e94c10dff69c5f367dafa6f25e11779635ef4282d184e39434c9da",
+        "references/mcp.md": "sha256:7302e67a980d79b03d4c76581a9e0d80ec8015e0609e3aee5353debe18b1beaa",
+        "references/memory-review.md": "sha256:e2a906ee38632bf338bb905715307d83b0eaf45070ef2cd4cd53acb74a60c6e7",
+        "references/native-agents.md": "sha256:c50ab7fe4e91b51bc99433edae272e1831d50d48a065769c9a222ae1d113b9bf",
+        "references/plugins.md": "sha256:a0798d19543eeea5a58df5ec603cde000a2847293f02b01e3d9ba5d5a515c6a3",
+        "references/status.md": "sha256:4a659a0430e4c970b3b41e1eb21501219d4438a90e89b51e8481c6b5cee7c3c6",
+        "references/sync.md": "sha256:ffb8f75ec6baa1f53d8a9b31c8ca293893500bb3bb35bc668c9cd8b771920a81",
+        "references/targets.md": "sha256:1e40d368caff4ce8eddd5de23d1b8177ce936d4b2830b9cdf1c09b1254553b19",
+        "references/trash.md": "sha256:dd96cee37ff861afeb0d5b1f0a5c6c9131938798f22b24c3674c905efef38bf8",
+        "scripts/run.sh": "sha256:e434ebdb7d3ae0b37c00ddc36687bc975da9e766b8cb863f9aed9a624ebbdfa9"
+      }
+    },
+    "tdd": {
+      "source": "github.com/mattpocock/skills/skills/engineering/tdd",
+      "type": "github-subdir",
+      "branch": "a4351dd7ce7ab86cc94a183efb05abaccbae2470",
+      "installed_at": "2026-12-28T22:57:27.998577+07:00",
+      "repo_url": "https://github.com/mattpocock/skills.git",
+      "subdir": "skills/engineering/tdd",
+      "version": "a4351dd",
+      "tree_hash": "c1721392e602fd19c205036c1e79a375ffca7690",
+      "commit": "a4351dd7ce7ab86cc94a183efb05abaccbae2470",
+      "file_hashes": {
+        "SKILL.md": "sha256:b180fc844c93498d5b159496f6b6a8c70c91fcf758119b3a1d3137d67c3c55de",
+        "agents/openai.yaml": "sha256:ea6f01cf1b8c06a4b0f5b649d74b1b8ce8685e72af1b38d70d877693e092af0b",
+        "mocking.md": "sha256:3ceb807fdf4a47d6a93d4d9a891e5ba6d362a6247bd08adc451feebfc17361ef",
+        "tests.md": "sha256:859f9e592c188fda4fc7277dd180e4ce9c7a2e13f6efe1f6f29eccc9d28c106a"
+      }
+    },
+    "validate-evaluator": {
+      "source": "github.com/hamelsmu/evals-skills/skills/validate-evaluator",
+      "type": "github-subdir",
+      "branch": "22418da2bfb159f28a1b0dcf64e969e14ae56c99",
+      "installed_at": "2026-12-28T22:57:56.839672+07:00",
+      "repo_url": "https://github.com/hamelsmu/evals-skills.git",
+      "subdir": "skills/validate-evaluator",
+      "version": "22418da",
+      "tree_hash": "a8da4fddfec1996cebfdfc6e0ca358c9fc4453c2",
+      "commit": "22418da2bfb159f28a1b0dcf64e969e14ae56c99",
+      "file_hashes": {
+        "SKILL.md": "sha256:a183fe16e695b8959abd902b0e0cd87e3e050d61e66ae134c74f4a347071e67b"
+      }
+    },
+    "webapp-testing": {
+      "source": "github.com/anthropics/skills/skills/webapp-testing",
+      "type": "github-subdir",
+      "branch": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "installed_at": "2026-12-28T22:57:45.636925+07:00",
+      "repo_url": "https://github.com/anthropics/skills.git",
+      "subdir": "skills/webapp-testing",
+      "version": "719bc4d",
+      "tree_hash": "5ffb7dc66b9fd4c25c3e400a4c00da99a349b714",
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "file_hashes": {
+        "LICENSE.txt": "sha256:bc6b3af2f331cbc7fb0da1344efb2cbe5877a31498b4d70dbc7000f3405a1362",
+        "SKILL.md": "sha256:51b7349e77ec63b7744a6f63647e7566a0b4d2e301121cc10e8c2113af6556a2",
+        "examples/console_logging.py": "sha256:ea46877289acb82da7e7ce59d0bc37c8977cd57e2a006d0c88d7a1c625bf95da",
+        "examples/element_discovery.py": "sha256:d63c89604a22f8845d724e95dda45db49b1bf57c25ce0a83afbb7b8da3d402f0",
+        "examples/static_html_automation.py": "sha256:9d533aafb875ee3ab8b8ebf8f5b9003ac8d999da3d09b285cce252e623140064",
+        "scripts/with_server.py": "sha256:b0dcf4918935b795f4eda9821579b9902119235ff4447f687a30286e7d0925fd"
+      }
+    },
+    "write-judge-prompt": {
+      "source": "github.com/hamelsmu/evals-skills/skills/write-judge-prompt",
+      "type": "github-subdir",
+      "branch": "22418da2bfb159f28a1b0dcf64e969e14ae56c99",
+      "installed_at": "2026-12-28T22:57:53.935292+07:00",
+      "repo_url": "https://github.com/hamelsmu/evals-skills.git",
+      "subdir": "skills/write-judge-prompt",
+      "version": "22418da",
+      "tree_hash": "c51e883af75a6bb736fc4b1d7bba63017640baf2",
+      "commit": "22418da2bfb159f28a1b0dcf64e969e14ae56c99",
+      "file_hashes": {
+        "SKILL.md": "sha256:aa28d26c731e2a16c357d6a8eacb4e3dc8f007a0f73fbb0f5fd8fa7cb8fcf4dd"
+      }
+    }
+  },
+  "source_baselines": [
+    {
+      "repo_url": "https://github.com/runkids/skillshare.git",
+      "skills": [
+        "skills/skillshare"
+      ]
+    },
+    {
+      "repo_url": "https://github.com/mattpocock/skills.git",
+      "branch": "a4351dd7ce7ab86cc94a183efb05abaccbae2470",
+      "skills": [
+        "skills/engineering/ask-matt",
+        "skills/engineering/code-review",
+        "skills/engineering/codebase-design",
+        "skills/engineering/diagnosing-bugs",
+        "skills/engineering/domain-modeling",
+        "skills/engineering/grill-with-docs",
+        "skills/engineering/implement",
+        "skills/engineering/implement-spec",
+        "skills/engineering/improve-codebase-architecture",
+        "skills/engineering/pr",
+        "skills/engineering/prototype",
+        "skills/engineering/research",
+        "skills/engineering/retro",
+        "skills/engineering/setup-matt-pocock-skills",
+        "skills/engineering/tdd",
+        "skills/engineering/to-spec",
+        "skills/engineering/to-tickets",
+        "skills/engineering/triage",
+        "skills/engineering/wayfinder",
+        "skills/engineering/wizard",
+        "skills/in-progress/claude-handoff",
+        "skills/in-progress/ea",
+        "skills/in-progress/loop-me",
+        "skills/in-progress/perfect-docs",
+        "skills/in-progress/setup-ts-deep-modules",
+        "skills/in-progress/software-factory",
+        "skills/in-progress/writing-beats",
+        "skills/in-progress/writing-fragments",
+        "skills/in-progress/writing-shape",
+        "skills/misc/git-guardrails-claude-code",
+        "skills/misc/migrate-to-shoehorn",
+        "skills/misc/scaffold-exercises",
+        "skills/productivity/grill-me",
+        "skills/productivity/grilling",
+        "skills/productivity/handoff",
+        "skills/productivity/teach",
+        "skills/productivity/to-questionnaire",
+        "skills/productivity/wait-what",
+        "skills/productivity/writing-for-agents"
+      ]
+    },
+    {
+      "repo_url": "https://github.com/docker/skills.git",
+      "branch": "80c327c9d2303393b0604aa04a61bfe84bb0e739",
+      "skills": [
+        "skills/docker-agent-config",
+        "skills/docker-agent-deploy",
+        "skills/docker-agent-run",
+        "skills/docker-build-strategies",
+        "skills/docker-compose-patterns",
+        "skills/docker-destructive-guardrails",
+        "skills/docker-docs",
+        "skills/docker-project-foundations",
+        "skills/docker-sandboxes-kits",
+        "skills/docker-sandboxes-lifecycle",
+        "skills/docker-sandboxes-network-credentials"
+      ]
+    },
+    {
+      "repo_url": "https://github.com/anthropics/skills.git",
+      "branch": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "skills": [
+        "skills/academy-guide",
+        "skills/algorithmic-art",
+        "skills/brand-guidelines",
+        "skills/canvas-design",
+        "skills/claude-api",
+        "skills/discernment-nudge",
+        "skills/doc-coauthoring",
+        "skills/docx",
+        "skills/frontend-design",
+        "skills/internal-comms",
+        "skills/mcp-builder",
+        "skills/pdf",
+        "skills/pptx",
+        "skills/skill-creator",
+        "skills/slack-gif-creator",
+        "skills/theme-factory",
+        "skills/web-artifacts-builder",
+        "skills/webapp-testing",
+        "skills/xlsx",
+        "template"
+      ]
+    },
+    {
+      "repo_url": "https://github.com/addyosmani/agent-skills.git",
+      "branch": "702dac3bb2282d8c88c003acb15070e21331cd08",
+      "skills": [
+        "skills/accessibility-engineering",
+        "skills/api-and-interface-design",
+        "skills/browser-testing-with-devtools",
+        "skills/ci-cd-and-automation",
+        "skills/code-review-and-quality",
+        "skills/code-simplification",
+        "skills/constraint-driven-development",
+        "skills/context-engineering",
+        "skills/debugging-and-error-recovery",
+        "skills/deprecation-and-migration",
+        "skills/documentation-and-adrs",
+        "skills/doubt-driven-development",
+        "skills/frontend-ui-engineering",
+        "skills/git-workflow-and-versioning",
+        "skills/idea-refine",
+        "skills/incremental-implementation",
+        "skills/interview-me",
+        "skills/observability-and-instrumentation",
+        "skills/performance-optimization",
+        "skills/planning-and-task-breakdown",
+        "skills/security-and-hardening",
+        "skills/shipping-and-launch",
+        "skills/source-driven-development",
+        "skills/spec-driven-development",
+        "skills/test-driven-development",
+        "skills/using-agent-skills"
+      ]
+    },
+    {
+      "repo_url": "https://github.com/hamelsmu/evals-skills.git",
+      "branch": "22418da2bfb159f28a1b0dcf64e969e14ae56c99",
+      "skills": [
+        "skills/build-review-interface",
+        "skills/error-analysis",
+        "skills/eval-audit",
+        "skills/evaluate-rag",
+        "skills/generate-synthetic-data",
+        "skills/validate-evaluator",
+        "skills/write-judge-prompt"
+      ]
+    }
+  ]
+}

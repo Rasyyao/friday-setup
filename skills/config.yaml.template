@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/runkids/skillshare/main/schemas/config.schema.json
+
+sources:
+  skills: {{SKILLSHARE}}/skills
+  agents: {{SKILLSHARE}}/agents
+
+mode: merge
+
+targets:
+  antigravity:
+    skills:
+      path: {{HOME}}/.gemini/config/skills
+  antigravity-cli:
+    skills:
+      path: {{HOME}}/.gemini/antigravity-cli/skills
+  claude:
+    skills:
+      path: {{HOME}}/.claude/skills
+  copilot:
+    skills:
+      path: {{HOME}}/.copilot/skills
+  gemini:
+    skills:
+      path: {{HOME}}/.gemini/skills
+  opencode:
+    skills:
+      path: {{HOME}}/.config/opencode/skills
+  universal:
+    skills:
+      path: {{HOME}}/.agents/skills
+
+ignore:
+  - .DS_Store
+  - .git/
+  - __pycache__/
+
+audit:
+  block_threshold: CRITICAL

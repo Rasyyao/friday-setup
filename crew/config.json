@@ -1,0 +1,12 @@
+{
+  "orchestrator_agent": "auto",
+  "auto_fallback": true,
+  "fallback_threshold_pct": 0,
+  "max_workers": 6,
+  "claude_model": "default",
+  "gemini_model": "gemini-4-neon-high",
+  "default_review_agent": "auto",
+  "cross_review_default": false,
+  "sync_interval_min": 5,
+  "statusline_enabled": true
+}

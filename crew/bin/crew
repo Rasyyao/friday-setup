@@ -1,0 +1,519 @@
+#!/usr/bin/env python3
+"""crew: one orchestrator and its Claude / Antigravity workers, in Herdr terminals.
+Handbook for every agent: ~/.config/crew/CREW.md (crew whoami prints it).
+
+Workers
+  crew start [--agent claude|agy|auto]          open the orchestrator (falls back to agy/Gemini if Claude is empty)
+  crew spawn <claude|agy|auto> <folder> <name> [task] start a worker ("-" reads task from stdin)
+        [--card N] [--position builder|tester|researcher] [--model M] [--no-fallback]
+  crew ls [--json]                              workers, their project, status and last message
+  crew send <worker> <text>                     give a worker its next message
+  crew read <worker> [lines]                    a worker's screen
+  crew wait [seconds]                           wait for the next news from any worker
+  crew interrupt <worker>                       stop its current turn
+  crew stop <worker>                            end it
+  crew whoami                                   your position, card, task and the handbook
+  crew usage                                    what is left of the Claude and Antigravity limits
+Shared context, one file per project (the git repository of the current folder, or --project <folder>):
+  crew context                                  print it
+  crew note <text>                              add a line to it
+  crew report <text> [--blocked]                a worker's result or blocker: noted, sent to the orchestrator, card moved
+  crew open-context <folder>                    open it in the default text editor
+  crew open-text <file>                         open any text file there (Crew HQ on Windows uses it)
+Inbox and boards
+  crew idea <text> [--project P]                brainstorm into the inbox
+  crew inbox [ls|show|triage|done|archive|reopen|open|review] ...
+  crew board [P|--all]                          kanban for a project
+  crew card add|move|show|edit|link|assign|rm   cards (columns: backlog todo doing review done)
+  crew project add|ls|rm                        projects and their GitHub repos
+  crew log [N]                                  recent board activity
+GitHub
+  crew sync [--quiet]                           notifications, review requests, PRs, CI, issues, contributions
+  crew review <PR> [--project P] [--cross]      reviewer worker in a detached worktree
+  crew review ls|show|submit|post|clean ...     posting to GitHub only with the owner's approval
+Run manager (dev servers and Docker; Crew HQ's Run button uses it)
+  crew run ls|start|stop|restart|docker|compose|container ...   crew run: usage
+Money and overview
+  crew cost [today|week|month|daily|sessions|scan|prices]   API-equivalent spend from Claude Code logs
+  crew statusline                               Claude Code status line (reads its JSON on stdin)
+  crew hq [--once|--pane]                       live overview: spend, inbox, workers, board, GitHub heatmap
+"""
+import datetime, hashlib, json, os, re, subprocess, sys
+
+HOME = os.path.expanduser("~")
+BASE = os.environ.get("CREW_HOME") or os.path.join(HOME, ".config", "crew")
+MAX_WORKERS = 6
+POSITIONS = ("builder", "tester", "researcher", "reviewer")
+sys.path.insert(0, os.path.join(BASE, "lib"))
+from crewhq import osdep
+
+os.environ["PATH"] = osdep.tool_path()
+
+
+def die(msg, code=1):
+    print(f"crew: {msg}", file=sys.stderr)
+    sys.exit(code)
+
+
+def out(args, timeout=60):
+    return subprocess.run(osdep.resolve(args), capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL,
+                          creationflags=osdep.NO_WINDOW)
+
+
+def hc(*args, timeout=60):
+    r = out(["hc", *args], timeout)
+    if r.returncode != 0:
+        try:
+            e = json.loads(r.stderr)["error"]
+            die(f"{e['message']}" + (f" ({e['hint']})" if e.get("hint") else ""))
+        except (ValueError, KeyError, TypeError):
+            die(r.stderr.strip() or f"hc {args[0]} failed")
+    return r.stdout
+
+
+def terminals(role):
+    found = json.loads(hc("ls", "--json", "--label", f"crew.role={role}"))["terminals"]
+    return [json.loads(hc("get", t["address"], "--json")) for t in found]
+
+
+def project_of(folder):
+    folder = os.path.realpath(os.path.expanduser(folder))
+    if not os.path.isdir(folder):
+        die(f"no such folder: {folder}")
+    r = out(["git", "-C", folder, "rev-parse", "--show-toplevel"])
+    return osdep.native_path(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip() else folder
+
+
+def context_file(project):
+    name = re.sub(r"[^A-Za-z0-9._-]+", "-", os.path.basename(project)) or "project"
+    path = os.path.join(BASE, "context", f"{name}-{hashlib.sha1(project.encode()).hexdigest()[:6]}.md")
+    if not os.path.exists(path):
+        os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+        try:
+            with open(path, "x") as f:
+                f.write(f"# Shared context: {os.path.basename(project)}\n\nFolder: {project}\n\n"
+                        "Decisions, findings and handoffs every agent on this project should know. Never secrets.\n\n")
+        except FileExistsError:
+            pass
+    return path
+
+
+def me():
+    t = os.environ.get("HC_TERMINAL_ID")
+    if not t:
+        return None
+    try:
+        r = out(["hc", "get", t, "--json"], 15)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return json.loads(r.stdout) if r.returncode == 0 else None
+
+
+def note(project, who, text):
+    line = f"- {datetime.datetime.now():%Y-%m-%d %H:%M} **{who}**: {' '.join(text.split())}\n"
+    with open(context_file(project), "a") as f:
+        f.write(line)
+
+
+def who_am_i(t):
+    labels = (t or {}).get("labels") or {}
+    if labels.get("crew.role") == "worker":
+        return t.get("name") or t["address"]
+    return "orchestrator" if labels.get("crew.role") == "orchestrator" else "person"
+
+
+def agent_running(t):
+    return bool(t.get("status")) and not osdep.is_shell((t.get("foreground") or {}).get("name"))
+
+
+def orchestrator():
+    live = [t for t in terminals("orchestrator") if t["state"] == "live"]
+    return live[0] if live else None
+
+
+def worker(name):
+    for t in terminals("worker"):
+        if name in (t.get("name"), t["address"]):
+            return t
+    die(f"no live worker called {name} (see crew ls)")
+
+
+def row(t):
+    s, labels = t.get("status") or {}, t.get("labels") or {}
+    return {"name": t.get("name") or t["address"], "terminal": t["address"], "agent": labels.get("crew.agent"),
+            "project": labels.get("crew.project"), "task": labels.get("crew.task"),
+            "position": labels.get("crew.position") or "builder", "card": labels.get("crew.card"),
+            "status": s.get("state") or "starting", "message": s.get("msg") or ""}
+
+
+def resolve_agent(requested, allow_fallback=True):
+    from crewhq import limits
+    if requested == "agy":
+        return "agy", False
+    if requested == "auto":
+        return ("agy", True) if limits.claude_empty() else ("claude", False)
+    if requested == "claude" and allow_fallback and limits.claude_empty():
+        print("crew: claude usage is empty -> switching to agy (Gemini)", file=sys.stderr)
+        return "agy", True
+    return requested, False
+
+
+def cmd_start(args):
+    from crewhq import config, limits
+    cfg = config.load_config()
+    no_fallback = "--no-fallback" in args
+    args = [a for a in args if a != "--no-fallback"]
+    req, args = take(args, "--agent", r"claude|agy|auto")
+    agent, fell_back = resolve_agent(req or cfg.get("orchestrator_agent") or "auto", allow_fallback=not no_fallback)
+    gmodel = limits.gemini_model()
+    t = orchestrator()
+    if t:
+        if not agent_running(t) and osdep.is_shell((t.get("foreground") or {}).get("name")):
+            cmd = f"agy --model {gmodel}" if agent == "agy" else "friday"
+            hc("send", t["address"], cmd)
+        out(["herdr-app", "do", "pane.focus", "--terminal", t["address"]])
+        return print(f"friday is {t['address']}")
+    argv = ["agy", "--model", gmodel] if agent == "agy" else [*osdep.script_cmd("friday"), "--claude"]
+    r = out(["herdr-app", "do", "space.new", "--name", "Friday", "--folder", BASE,
+             "--argv", json.dumps(argv)])
+    try:
+        made = json.loads(r.stdout)
+        address = made["terminal"]
+    except (ValueError, KeyError, TypeError):
+        die(f"Herdr couldn't open Friday: {(r.stdout or r.stderr).strip()}")
+    hc("label", address, "crew.role=orchestrator")
+    hc("label", address, f"crew.agent={agent}")
+    note_fb = f" (agy/{gmodel}: claude usage empty)" if fell_back else ""
+    print(f"friday is {address}{note_fb}")
+
+
+BRIEF = """You are "{name}", a {position} ({agent}) in the crew, working on the project {project}.{card_line}
+An orchestrator agent (Claude) coordinates you and up to five other workers (Claude and Antigravity); the owner (the person) can also type to you here.
+
+Your task:
+{task}
+
+Before anything else run `crew whoami`: it prints your position, your card, your full task and the crew handbook (positions, the board, the rules, every command). Then run `crew context` for what the other agents already found or decided on this project.
+
+The rules in short:
+1. Follow the project's own AGENTS.md / CLAUDE.md. Its "ask the user first" rules need the owner, not the orchestrator.
+2. Stay inside your task's scope. Other workers may be editing nearby: change only the files your task covers.
+3. Do not commit, push, deploy, delete data or start other agents unless the task says the owner approved it.
+4. Record what others need with `crew note "..."`: decisions, files you changed, surprises. Never put secrets in it.
+5. When finished run `crew report "..."` with the result, the check you ran and what is left; that moves your card to review. When stuck: `crew report --blocked "..."`."""
+NO_TASK = "None yet. Read the shared context, then wait for the owner or the orchestrator to tell you what to do."
+
+
+def take(args, flag, pattern=None):
+    if flag not in args:
+        return None, args
+    i = args.index(flag)
+    if i + 1 >= len(args):
+        die(f"{flag} needs a value")
+    value = args[i + 1]
+    if pattern and not re.fullmatch(pattern, value):
+        die(f"bad value for {flag}: {value}")
+    return value, args[:i] + args[i + 2:]
+
+
+def cmd_spawn(args):
+    no_fallback = "--no-fallback" in args
+    args = [a for a in args if a != "--no-fallback"]
+    model, args = take(args, "--model", r"[A-Za-z0-9][A-Za-z0-9._\[\]-]*")
+    card_id, args = take(args, "--card", r"#?\d+")
+    position, args = take(args, "--position", "|".join(POSITIONS))
+    cwd, args = take(args, "--cwd")
+    review_id, args = take(args, "--review", r"\d+")
+    if len(args) < 3 or args[0] not in ("claude", "agy", "auto"):
+        die("usage: crew spawn <claude|agy|auto> <folder> <name> [task] [--card N] [--position P] [--model M]", 2)
+    req_agent, folder, name, task = args[0], args[1], args[2], " ".join(args[3:]).strip()
+    agent, fell_back = resolve_agent(req_agent, allow_fallback=not no_fallback)
+    from crewhq import config, limits
+    cfg = config.load_config()
+    if fell_back and (not model or any(k in model.lower() for k in ("claude", "opus", "sonnet", "haiku", "fable"))):
+        model = limits.gemini_model()
+    elif agent == "agy" and not model:
+        model = limits.gemini_model()
+    elif agent == "claude" and not model:
+        model = limits.claude_model()
+    if task == "-":
+        task = sys.stdin.read().strip()
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,31}", name):
+        die("a worker's name is 1-32 of a-z 0-9 - _")
+    if ((me() or {}).get("labels") or {}).get("crew.role") == "worker":
+        die("workers can't start workers; ask the orchestrator with crew report")
+    max_w = int(cfg.get("max_workers") or MAX_WORKERS)
+    if len(terminals("worker")) >= max_w:
+        die(f"{max_w} workers are already running; stop one first (crew ls)")
+    project = project_of(folder)
+    cwd = os.path.realpath(os.path.expanduser(cwd)) if cwd else project
+    if not os.path.isdir(cwd):
+        die(f"no such folder: {cwd}")
+    position = position or ("reviewer" if review_id else "builder")
+    context_file(project)
+
+    from crewhq import board, util
+    con = util.connect()
+    proj = board.ensure_project(con, project)
+    card = None
+    if card_id:
+        try:
+            card = board.get_card(con, card_id)
+        except util.CrewError as e:
+            die(str(e))
+        if card["project_id"] != proj["id"]:
+            die(f"card #{card['id']} belongs to {card['project']}, not {proj['name']}")
+        if not task:
+            task = card["title"] + (f"\n\n{card['body']}" if card["body"] else "")
+    card_line = f" Your card on the board: #{card['id']} \"{card['title']}\"." if card else ""
+    brief = BRIEF.format(name=name, position=position, agent=agent, project=project, card_line=card_line, task=task or NO_TASK)
+    os.makedirs(os.path.join(BASE, "tasks"), exist_ok=True)
+    with open(os.path.join(BASE, "tasks", f"{name}.md"), "w") as f:
+        f.write(f"# {name} ({position}, {agent})\n\nProject: {project}\nWorking folder: {cwd}\n"
+                + (f"Card: #{card['id']} {card['title']}\n" if card else "")
+                + (f"Review: {review_id}\n" if review_id else "")
+                + f"Started: {datetime.datetime.now():%Y-%m-%d %H:%M}\n\n## Task\n\n{task or NO_TASK}\n")
+
+    mine = ["context", "note", "report", "whoami"] + (["review submit"] if position == "reviewer" else [])
+    if agent == "claude":
+        allowed = [f"Bash(crew {c}:*)" for c in mine]
+        if position == "reviewer":
+            allowed += ["Bash(git diff:*)", "Bash(git log:*)", "Bash(git show:*)", "Bash(gh pr view:*)", "Bash(gh pr diff:*)"]
+        if osdep.WINDOWS:  # Claude Code there may use its PowerShell tool instead of Bash
+            allowed += [a.replace("Bash(", "PowerShell(", 1) for a in allowed]
+        argv = ["claude", "--name", name, "--allowedTools=" + ",".join(allowed)]
+        argv += ["--permission-mode", "acceptEdits"] if position == "reviewer" else []
+        argv += ["--model", model] if model else []
+        argv += ["--", brief]
+    else:
+        allow = [f"command(crew {c})" for c in mine]
+        if position == "reviewer":
+            allow += ["command(git diff)", "command(git log)", "command(git show)", "command(gh pr view)", "command(gh pr diff)"]
+        argv = ["agy", "--settings", json.dumps({"permissions": {"allow": allow}})]
+        argv += ["--model", model] if model else []
+        argv += ["-i", brief]
+    summary = " ".join((task or "Waiting for a task").split())
+    lead = orchestrator()
+    opts = ["--bg", "--json", "--name", name, "--cwd", cwd, "--outlive-parent",
+            "--label", "crew.role=worker", "--label", f"crew.agent={agent}", "--label", f"crew.project={project}",
+            "--label", f"crew.position={position}",
+            "--label", "crew.task=" + (summary[:117] + "..." if len(summary) > 120 else summary)]
+    opts += ["--label", f"crew.card={card['id']}"] if card else []
+    opts += ["--label", f"crew.review={review_id}"] if review_id else []
+    opts += ["--parent", lead["address"]] if lead else ["--no-parent"]
+    made = json.loads(hc("run", *opts, "--", *argv))
+    who = "orchestrator" if lead else "person"
+    if card:
+        con.execute("UPDATE cards SET worker=?, updated=? WHERE id=?", (name, util.now(), card["id"]))
+        con.commit()
+        if card["col"] in ("backlog", "todo"):
+            board.move_card(con, card["id"], "doing", who, f"{name} started")
+    if task:
+        note(project, who, f"started {name} ({agent}, {position}" + (f", card #{card['id']}" if card else "") + f"): {summary[:300]}")
+    print(f"{name} is {made.get('address') or made.get('terminal')} on {project}" + (f" (card #{card['id']} -> doing)" if card else ""))
+
+
+def cmd_ls(args):
+    rows = [row(t) for t in terminals("worker")]
+    if "--json" in args:
+        return print(json.dumps(rows))
+    if not rows:
+        return print("no workers")
+    for r in rows:
+        card = f", card #{r['card']}" if r["card"] else ""
+        print(f"{r['name']}  [{r['agent']} {r['position']}{card}, {r['status']}]  {r['project']}\n    task: {r['task']}\n    last: {r['message'][:200]}")
+
+
+def cmd_send(args):
+    if len(args) < 2:
+        die("usage: crew send <worker> <text>", 2)
+    t = worker(args[0])
+    if not agent_running(t):
+        die(f"{args[0]} is not ready (still starting, or its agent exited); read it first")
+    hc("send", t["address"], " ".join(args[1:]), timeout=90)
+    print("sent")
+
+
+def cmd_read(args):
+    if not args:
+        die("usage: crew read <worker> [lines]", 2)
+    lines = args[1] if len(args) > 1 and args[1].isdigit() else "80"
+    print(hc("read", "--lines", lines, worker(args[0])["address"]))
+
+
+def cmd_wait(args):
+    seconds = min(int(args[0]), 580) if args and args[0].isdigit() else 180
+    print(hc("wait", "--children", "any", "--timeout", str(seconds), timeout=seconds + 30))
+
+
+def cmd_interrupt(args):
+    if not args:
+        die("usage: crew interrupt <worker>", 2)
+    print(hc("interrupt", worker(args[0])["address"]))
+
+
+def cmd_stop(args):
+    if not args:
+        die("usage: crew stop <worker>", 2)
+    t = worker(args[0])
+    hc("kill", t["address"])
+    out(["hc", "rm", t["address"]])
+    print(f"stopped {args[0]}")
+
+
+def own_project(args):
+    if "--project" in args:
+        i = args.index("--project")
+        if i + 1 >= len(args):
+            die("--project needs a folder")
+        return project_of(args[i + 1]), args[:i] + args[i + 2:], me()
+    t = me()
+    label = ((t or {}).get("labels") or {}).get("crew.project")
+    return label or project_of(os.getcwd()), args, t
+
+
+def cmd_context(args):
+    project, _, _ = own_project(args)
+    with open(context_file(project)) as f:
+        lines = f.read().splitlines()
+    if len(lines) > 220:
+        lines = lines[:6] + [f"... {len(lines) - 206} older lines in {context_file(project)}"] + lines[-200:]
+    print("\n".join(lines))
+
+
+def cmd_note(args):
+    project, rest, t = own_project(args)
+    if not rest:
+        die("usage: crew note <text>", 2)
+    note(project, who_am_i(t), " ".join(rest))
+    print("noted")
+
+
+def cmd_report(args):
+    project, rest, t = own_project(args)
+    blocked = "--blocked" in rest
+    rest = [a for a in rest if a != "--blocked"]
+    if not rest:
+        die("usage: crew report <text> [--blocked]", 2)
+    text = ("BLOCKED: " if blocked else "") + " ".join(rest)
+    note(project, who_am_i(t), text)
+    card = ((t or {}).get("labels") or {}).get("crew.card")
+    moved = ""
+    if card:
+        from crewhq import board, util
+        con = util.connect()
+        try:
+            c = board.get_card(con, card)
+            if blocked:
+                util.event(con, who_am_i(t), f"blocked on #{c['id']}: {' '.join(rest)[:200]}", c["id"], c["project_id"])
+                con.commit()
+            elif c["col"] in ("backlog", "todo", "doing"):
+                board.move_card(con, c["id"], "review", who_am_i(t), "worker reported done")
+                moved = f" (card #{c['id']} -> review)"
+        except util.CrewError:
+            pass
+    lead = orchestrator()
+    # Text sent to a bare shell would run as a command, so only a live agent gets it.
+    if not lead or not agent_running(lead):
+        return print(f"noted in the shared context{moved}; no orchestrator is running to receive it")
+    if t and lead["address"] == t["address"]:
+        return print("noted" + moved)
+    tag = f", card #{card}" if card else ""
+    r = out(["hc", "send", lead["address"], f"Report from {who_am_i(t)} ({os.path.basename(project)}{tag}): {text}"], 90)
+    print(("reported" if r.returncode == 0 else "noted in the shared context; the orchestrator is busy with a question") + moved)
+
+
+def cmd_whoami(_):
+    from crewhq import board, util
+    t = me()
+    labels = (t or {}).get("labels") or {}
+    role = labels.get("crew.role")
+    if role == "worker":
+        name = t.get("name") or t["address"]
+        print(f"You are: {name}, a {labels.get('crew.position', 'builder')} ({labels.get('crew.agent')}) worker in the crew.")
+        print(f"Project: {labels.get('crew.project')}")
+        print(f"Working folder: {t.get('cwd') or labels.get('crew.project')}")
+        lead = orchestrator()
+        print(f"Orchestrator: {'running' if lead else 'not running (reports are only noted)'}")
+        others = [row(x) for x in terminals("worker") if (x.get("labels") or {}).get("crew.project") == labels.get("crew.project")
+                  and x["address"] != t["address"]]
+        if others:
+            print("Other workers on this project (do not edit their files):")
+            for o in others:
+                print(f"  - {o['name']} ({o['agent']} {o['position']}): {o['task']}")
+        if labels.get("crew.card"):
+            try:
+                print("\n## Your card\n\n" + board.card_text(board.get_card(util.connect(), labels["crew.card"])))
+            except util.CrewError:
+                print(f"\nCard #{labels['crew.card']} no longer exists.")
+        path = os.path.join(BASE, "tasks", f"{name}.md")
+        if os.path.exists(path):
+            body = open(path).read()
+            if "## Task" in body:
+                print("\n## Your task\n\n" + body.split("## Task", 1)[1].strip())
+    elif role == "orchestrator":
+        print("You are: the orchestrator. Plan, spawn workers, check their results, keep the boards true, report to the owner.")
+        print("Start with: crew hq --once")
+    else:
+        print("You are: the owner (or an agent outside crew). Workers and the orchestrator follow the handbook below.")
+    if os.path.exists(util.HANDBOOK):
+        print("\n" + "=" * 60 + "\n" + open(util.HANDBOOK).read())
+
+
+def cmd_open_context(args):
+    if not args:
+        die("usage: crew open-context <folder>", 2)
+    osdep.open_text(context_file(project_of(args[0])))
+
+
+def cmd_open_text(args):
+    if not args or not os.path.isfile(args[0]):
+        die("usage: crew open-text <file>", 2)
+    osdep.open_text(args[0])
+
+
+def cmd_usage(_):
+    from crewhq import limits
+    claude_line, min_left = limits.probe_claude()
+    agy_lines = limits.probe_agy()
+    lines = [claude_line, *agy_lines]
+    if min_left is not None and min_left <= limits.FALLBACK_PCT:
+        lines.append("notice: Claude usage is empty -> new spawns, reviews and starts will switch to agy (Gemini)")
+    print("\n".join(lines))
+    limits.save_claude(claude_line, min_left, agy_lines)
+
+
+COMMANDS = {"start": cmd_start, "spawn": cmd_spawn, "ls": cmd_ls, "send": cmd_send, "read": cmd_read, "wait": cmd_wait,
+            "interrupt": cmd_interrupt, "stop": cmd_stop, "context": cmd_context, "note": cmd_note,
+            "report": cmd_report, "open-context": cmd_open_context, "open-text": cmd_open_text, "usage": cmd_usage, "whoami": cmd_whoami}
+HQ_COMMANDS = {"idea": ("board", "cli_idea"), "inbox": ("board", "cli_inbox"), "board": ("board", "cli_board"),
+               "card": ("board", "cli_card"), "project": ("board", "cli_project"), "log": ("board", "cli_log"),
+               "sync": ("github", "cli_sync"), "review": ("review", "cli_review"), "cost": ("cost", "cli_cost"),
+               "statusline": ("cost", "cli_statusline"), "hq": ("hq", "cli_hq"), "snapshot": ("ui", "cli_snapshot"),
+               "git": ("gitops", "cli_git"), "config": ("config", "cli_config"),
+               "jira": ("integrations", "cli_jira"), "slack": ("integrations", "cli_slack"),
+               "run": ("runner", "cli_run")}
+
+if __name__ == "__main__":
+    osdep.ensure_utf8()
+    name, rest = (sys.argv[1] if len(sys.argv) > 1 else "help"), sys.argv[2:]
+    try:
+        if name in COMMANDS:
+            COMMANDS[name](rest)
+        elif name in HQ_COMMANDS:
+            import importlib
+            from crewhq.util import CrewError
+            mod, fn = HQ_COMMANDS[name]
+            who = None if name in ("statusline", "hq", "cost", "snapshot", "run") else who_am_i(me())
+            try:
+                code = getattr(importlib.import_module(f"crewhq.{mod}"), fn)(rest, who)
+            except CrewError as e:
+                die(str(e))
+            sys.exit(code or 0)
+        else:
+            print(__doc__.strip())
+            sys.exit(0 if name in ("help", "-h", "--help") else 2)
+    except subprocess.TimeoutExpired:
+        die("timed out")
+    except BrokenPipeError:
+        pass
